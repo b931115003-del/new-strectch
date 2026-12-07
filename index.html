@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>伸展計時與日週月成長曲線看板</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --purple: #7c3aed;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 0.76rem;
+      background: #dcfce7;
+      color: #166534;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* 全螢幕閃爍視覺提醒遮罩 */
+    @keyframes screenFlashPulse {
+      0%, 100% {
+        background-color: rgba(16, 185, 129, 0.25);
+        box-shadow: inset 0 0 0 10px #10b981;
+      }
+      50% {
+        background-color: rgba(245, 158, 11, 0.42);
+        box-shadow: inset 0 0 0 14px #f59e0b;
+      }
+    }
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(3px);
+      animation: screenFlashPulse 0.75s infinite ease-in-out;
+    }
+    .flash-overlay.active {
+      display: flex;
+    }
+    .flash-modal {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 26px 22px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+      border: 3px solid #10b981;
+    }
+    .flash-icon {
+      font-size: 3rem;
+      margin-bottom: 8px;
+    }
+    .flash-title {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .flash-desc {
+      font-size: 0.95rem;
+      color: #475569;
+      font-weight: 600;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+    .btn-dismiss-flash {
+      width: 100%;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      padding: 14px;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+    }
+
+    /* 計時器區塊 */
+    .timer-display {
+      text-align: center;
+      padding: 14px 10px;
+      background: #f8fafc;
+      border-radius: 16px;
+      border: 1px dashed #cbd5e1;
+      margin-bottom: 12px;
+    }
+    .timer-status {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .timer-clock {
+      font-size: 3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 2px;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .timer-end-hint {
+      font-size: 0.82rem;
+      color: #0f766e;
+      margin-top: 6px;
+      min-height: 18px;
+      font-weight: 600;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-preset {
+      background: #eff6ff;
+      color: var(--primary-dark);
+      padding: 12px 6px;
+      border: 1px solid #bfdbfe;
+    }
+    .btn-preset.hot {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+    .custom-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .custom-row input {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.96rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .btn-start {
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 18px;
+    }
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-sound-test {
+      flex: 1.25;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 10px 8px;
+      font-size: 0.88rem;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-cancel {
+      flex: 1;
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 10px 8px;
+      font-size: 0.88rem;
+    }
+
+    /* 日/週/月 伸展紀錄與成長曲線 */
+    .tab-bar {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 6px 18px;
+      border-radius: 9px;
+      background: transparent;
+      color: #475569;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .kpi-val.blue {
+      color: var(--primary);
+      font-size: 0.92rem;
+      line-height: 1.25;
+    }
+    .chart-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 10px 8px;
+      margin-bottom: 10px;
+    }
+    .chart-unit {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      padding-left: 4px;
+    }
+    .insight-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .btn-reset-today {
+      width: 100%;
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 11px;
+      font-size: 0.92rem;
+      margin-bottom: 10px;
+    }
+    .backup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-backup {
+      background: #f0fdf4;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      padding: 10px 8px;
+      font-size: 0.86rem;
+      line-height: 1.3;
+    }
+
+    /* 今日伸展累計看板 */
+    .today-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .today-big {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+    .today-big span {
+      font-size: 1.65rem;
+      color: var(--purple);
+    }
+    .today-goal {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #334155;
+    }
+    .rainbow-bar {
+      width: 100%;
+      height: 18px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .rainbow-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981 0%, #06b6d4 22%, #3b82f6 42%, #f97316 62%, #eab308 75%, #d946ef 100%);
+      transition: width 0.35s ease;
+      border-radius: 999px;
+    }
+    .goal-summary {
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: #1e293b;
+    }
+    .celebrate-card {
+      background: linear-gradient(135deg, #f3e8ff 0%, #fae8ff 100%);
+      border: 1.5px solid #d8b4fe;
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .celebrate-icons {
+      font-size: 1.8rem;
+      margin-bottom: 4px;
+      letter-spacing: 4px;
+    }
+    .celebrate-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #6b21a8;
+      margin-bottom: 4px;
+    }
+    .celebrate-sub {
+      font-size: 0.88rem;
+      color: #7e22ce;
+      font-weight: 700;
+    }
+
+    /* ntfy 頻道卡片與紀錄框 */
+    .ntfy-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .ntfy-input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+      font-family: monospace;
+    }
+    .btn-test-ntfy {
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .small-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .log-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      max-height: 140px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .log-line { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <!-- 全螢幕閃爍視覺提醒遮罩 -->
+  <div class="flash-overlay" id="flashOverlay" onclick="stopScreenFlash()">
+    <div class="flash-modal" onclick="event.stopPropagation()">
+      <div class="flash-icon">⏰✨</div>
+      <div class="flash-title" id="flashTitle">伸展計時完成！</div>
+      <div class="flash-desc" id="flashDesc">已完成伸展練習，起來喝口水活動一下吧！</div>
+      <button class="btn-dismiss-flash" onclick="stopScreenFlash()">✅ 我知道了（停止閃爍）</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- 1. 主計時器 -->
+    <div class="card">
+      <div class="section-title">
+        <span>⏱️ 伸展計時器</span>
+        <span class="badge">鈴聲＋閃爍＋ntfy</span>
+      </div>
+
+      <div class="timer-display">
+        <div class="timer-status" id="timerStatus">待機中（點擊下方任一時間立即開始）</div>
+        <div class="timer-clock" id="timerClock">00:00</div>
+        <div class="timer-end-hint" id="timerEndHint"></div>
+      </div>
+
+      <div class="preset-grid">
+        <button class="btn-preset" onclick="startTimer(1, '肩頸 / 眼部輕伸展')">⏱️ +1 分鐘</button>
+        <button class="btn-preset" onclick="startTimer(3, '起身活動 3 分鐘')">🌿 +3 分鐘</button>
+        <button class="btn-preset hot" onclick="startTimer(5, '核心舒展 5 分鐘')">🔥 +5 分鐘</button>
+        <button class="btn-preset" onclick="startTimer(10, '全身循環 10 分鐘')">💪 +10 分鐘</button>
+        <button class="btn-preset" onclick="startTimer(15, '深度放鬆 15 分鐘')">🌊 +15 分鐘</button>
+        <button class="btn-preset" onclick="startTimer(30, '完整體健 30 分鐘')">🏆 +30 分鐘</button>
+      </div>
+
+      <div class="custom-row">
+        <input type="number" id="customMinutes" min="1" max="180" placeholder="自訂分鐘（例如 2 或 7）" inputmode="numeric" />
+        <button class="btn-start" onclick="startCustomTimer()">開始自訂</button>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-sound-test" onclick="manualTestBellAndFlash()">🔊✨ 測試鈴聲＋螢幕閃爍</button>
+        <button class="btn-cancel" onclick="cancelTimer()">✖ 取消計時</button>
+      </div>
+    </div>
+
+    <!-- 2. 日 / 週 / 月 伸展紀錄與成長曲線 -->
+    <div class="card">
+      <div class="section-title">
+        <span>📈 日 / 週 / 月 伸展紀錄與成長曲線</span>
+      </div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tab-day" onclick="switchChartTab('day')">日</button>
+        <button class="tab-btn" id="tab-week" onclick="switchChartTab('week')">週</button>
+        <button class="tab-btn" id="tab-month" onclick="switchChartTab('month')">月</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label" id="kpiLabel1">近7日日均</div>
+          <div class="kpi-val" id="kpiVal1">0 分/天</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label" id="kpiLabel2">近7日累計</div>
+          <div class="kpi-val" id="kpiVal2">0 分</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">成長趨勢</div>
+          <div class="kpi-val blue" id="kpiVal3">待累積<br>待累積</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-unit" id="chartUnit">單位：分鐘/天</div>
+        <svg id="growthSvg" viewBox="0 0 340 155" style="width:100%;height:auto;display:block;"></svg>
+      </div>
+
+      <div class="insight-box" id="chartInsight">
+        目前累積天數或區間尚少，完成更多伸展後即可看出明確成長曲線。
+      </div>
+
+      <button class="btn-reset-today" onclick="resetTodayOnly()">🔄 歸零今日累計（保留歷史紀錄）</button>
+
+      <div class="backup-row">
+        <button class="btn-backup" onclick="exportHistoryCode()">📤 複製歷史紀錄代碼</button>
+        <button class="btn-backup" onclick="importHistoryCode()">📥 貼上還原歷史紀錄</button>
+      </div>
+    </div>
+
+    <!-- 3. 今日伸展累計看板 -->
+    <div class="card">
+      <div class="section-title">
+        <span>📊 今日伸展累計看板</span>
+      </div>
+
+      <div class="today-header-row">
+        <div class="today-big">今日累計：<span id="todayMinutesDisplay">0</span> 分鐘</div>
+        <div class="today-goal">目標：60 分鐘</div>
+      </div>
+
+      <div class="rainbow-bar">
+        <div class="rainbow-fill" id="rainbowFill"></div>
+      </div>
+
+      <div class="goal-summary" id="goalSummaryText">尚未達標，距離 60 分鐘還差 60 分鐘</div>
+
+      <div class="celebrate-card" id="celebrateCard">
+        <div class="celebrate-icons" id="celebrateIcons">🌱✨💪</div>
+        <div class="celebrate-title" id="celebrateTitle">持續累積伸展能量</div>
+        <div class="celebrate-sub" id="celebrateSub">今日已完成 0 次伸展練習</div>
+      </div>
+    </div>
+
+    <!-- 4. iPhone 鎖屏推播頻道（ntfy） -->
+    <div class="card">
+      <div class="section-title">
+        <span>🔔 iPhone 鎖屏推播頻道（ntfy）</span>
+      </div>
+      <div class="ntfy-input-row">
+        <input type="text" id="ntfyTopic" value="home_sos_alert_9527" placeholder="輸入 ntfy 頻道名稱" />
+        <button class="btn-test-ntfy" onclick="sendTestNtfy()">發送測試推播</button>
+      </div>
+      <div class="small-note">
+        按下任何計時按鈕時，會直接向 ntfy 預約延遲推播；即使將手機鎖屏或滑掉畫面，時間一到仍會準時響鈴。
+      </div>
+    </div>
+
+    <!-- 5. 執行紀錄 -->
+    <div class="log-box" id="logBox"></div>
+  </div>
+
+  <script>
+    // ====== 1. iOS Safari 音訊解鎖、鈴聲與螢幕閃爍引擎 ======
+    let audioCtx = null;
+    let keepAliveTimer = null;
+    let flashAutoStopTimer = null;
+
+    function unlockAudioEngine() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(0);
+        osc.stop(audioCtx.currentTime + 0.03);
+      } catch (e) {
+        console.warn('Audio unlock error:', e);
+      }
+    }
+
+    function playCompletionChime() {
+      try {
+        unlockAudioEngine();
+        if (!audioCtx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+
+          const startAt = audioCtx.currentTime + idx * 0.18;
+          gain.gain.setValueAtTime(0.001, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.35, startAt + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.35);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(startAt);
+          osc.stop(startAt + 0.36);
+        });
+      } catch (e) {
+        addLog('⚠️ 本機音效播放受限：' + e.message);
+      }
+    }
+
+    function triggerScreenFlash(titleText, descText) {
+      const overlay = document.getElementById('flashOverlay');
+      document.getElementById('flashTitle').textContent = titleText || '伸展計時完成！';
+      document.getElementById('flashDesc').textContent = descText || '已完成伸展練習，起來喝口水活動一下吧！';
+      overlay.classList.add('active');
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate([250, 120, 250, 120, 400]); } catch (e) {}
+      }
+
+      if (flashAutoStopTimer) clearTimeout(flashAutoStopTimer);
+      flashAutoStopTimer = setTimeout(() => {
+        stopScreenFlash();
+      }, 15000);
+    }
+
+    function stopScreenFlash() {
+      const overlay = document.getElementById('flashOverlay');
+      overlay.classList.remove('active');
+      if (flashAutoStopTimer) {
+        clearTimeout(flashAutoStopTimer);
+        flashAutoStopTimer = null;
+      }
+    }
+
+    function manualTestBellAndFlash() {
+      unlockAudioEngine();
+      playCompletionChime();
+      triggerScreenFlash('🔊 鈴聲與螢幕閃爍測試', '到點時會像這樣同步響鈴並閃爍螢幕（15 秒後或點擊按鈕停止）。');
+      addLog('🔊✨ 已觸發本機鈴聲與螢幕閃爍測試');
+    }
+
+    // ====== 2. ntfy 原生 Delay 延遲推播 ======
+    function getNtfyTopic() {
+      const input = document.getElementById('ntfyTopic');
+      const val = (input.value || 'home_sos_alert_9527').trim();
+      localStorage.setItem('stretch_ntfy_topic', val);
+      return val;
+    }
+
+    async function scheduleNtfyPush(minutes, label) {
+      const topic = getNtfyTopic();
+      if (!topic) return;
+      const url = 'https://ntfy.sh/' + encodeURIComponent(topic);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Title': 'Stretch Timer Done (' + minutes + 'm)',
+            'Priority': 'high',
+            'Tags': 'alarm_clock,runner',
+            'Delay': minutes + 'm'
+          },
+          body: '⏰ 您的「' + label + '」（' + minutes + ' 分鐘）計時已結束，起來喝口水吧！'
+        });
+        if (res.ok) {
+          addLog('☁️ 已向 ntfy 預約 ' + minutes + ' 分鐘後推播（鎖屏亦會響鈴）');
+        } else {
+          addLog('⚠️ ntfy 預約回應異常（HTTP ' + res.status + '）');
+        }
+      } catch (err) {
+        addLog('⚠️ ntfy 連線失敗：' + err.message);
+      }
+    }
+
+    async function sendTestNtfy() {
+      unlockAudioEngine();
+      const topic = getNtfyTopic();
+      if (!topic) {
+        alert('請先輸入 ntfy 頻道名稱');
+        return;
+      }
+      addLog('📡 正在發送即時測試推播至 ' + topic + '...');
+      try {
+        const res = await fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
+          method: 'POST',
+          headers: {
+            'Title': 'Stretch Tracker Test OK',
+            'Priority': 'high',
+            'Tags': 'white_check_mark'
+          },
+          body: '✅ 伸展計時器連線測試成功！鎖屏時也會準時收到這個聲音通知。'
+        });
+        if (res.ok) {
+          addLog('✅ ntfy 測試推播已送出，請確認 iPhone 通知與響音');
+        } else {
+          addLog('⚠️ ntfy 測試失敗（HTTP ' + res.status + '）');
+        }
+      } catch (err) {
+        addLog('⚠️ ntfy 測試連線錯誤：' + err.message);
+      }
+    }
+
+    // ====== 3. 歷史紀錄與日/週/月成長曲線引擎 ======
+    const HISTORY_KEY = 'stretch_history_map_clean_v1';
+    let currentTab = 'day';
+
+    function formatDateKey(dateObj) {
+      return dateObj.getFullYear() + '-' +
+        String(dateObj.getMonth() + 1).padStart(2, '0') + '-' +
+        String(dateObj.getDate()).padStart(2, '0');
+    }
+
+    function getHistoryMap() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {}
+      const initMap = {};
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(initMap));
+      return initMap;
+    }
+
+    function saveHistoryMap(map) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(map));
+      renderAllStatsAndCharts();
+    }
+
+    function switchChartTab(tab) {
+      currentTab = tab;
+      ['day', 'week', 'month'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+      renderAllStatsAndCharts();
+    }
+
+    function renderAllStatsAndCharts() {
+      const map = getHistoryMap();
+      const today = new Date();
+      const todayKey = formatDateKey(today);
+      const todayData = map[todayKey] || { minutes: 0, sessions: 0, lastAddMin: 0 };
+
+      const tMins = todayData.minutes || 0;
+      const goal = 60;
+      const pct = Math.round((tMins / goal) * 100);
+      const barWidth = Math.min(100, pct);
+
+      document.getElementById('todayMinutesDisplay').textContent = tMins;
+      document.getElementById('rainbowFill').style.width = barWidth + '%';
+
+      if (tMins >= goal) {
+        const over = tMins - goal;
+        document.getElementById('goalSummaryText').textContent =
+          pct + '%已達標，並超越' + over + '分鐘';
+        document.getElementById('celebrateIcons').textContent = '👑🌟🚀';
+        document.getElementById('celebrateTitle').textContent = '今天狀態太強啦';
+        document.getElementById('celebrateSub').textContent =
+          todayData.lastAddMin
+            ? '剛又多累積 +' + todayData.lastAddMin + ' 分鐘，今日累計 ' + tMins + ' 分鐘'
+            : '今日已完成 ' + todayData.sessions + ' 次伸展練習，超越目標！';
+      } else {
+        const diff = goal - tMins;
+        document.getElementById('goalSummaryText').textContent =
+          '目前達成率 ' + pct + '%，距離 60 分鐘目標還差 ' + diff + ' 分鐘';
+        document.getElementById('celebrateIcons').textContent = '🌱✨💪';
+        document.getElementById('celebrateTitle').textContent = '持續累積伸展能量';
+        document.getElementById('celebrateSub').textContent =
+          '今日已完成 ' + (todayData.sessions || 0) + ' 次伸展練習';
+      }
+
+      let points = [];
+      if (currentTab === 'day') {
+        document.getElementById('kpiLabel1').textContent = '近7日日均';
+        document.getElementById('kpiLabel2').textContent = '近7日累計';
+        document.getElementById('chartUnit').textContent = '單位：分鐘/天';
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          const k = formatDateKey(d);
+          const val = (map[k] && map[k].minutes) ? map[k].minutes : 0;
+          const label = i === 0 ? '今' : (d.getMonth() + 1) + '/' + d.getDate();
+          points.push({ label, val });
+        }
+        const sum7 = points.reduce((acc, p) => acc + p.val, 0);
+        const avg7 = Math.round(sum7 / 7);
+        document.getElementById('kpiVal1').textContent = avg7 + ' 分/天';
+        document.getElementById('kpiVal2').textContent = sum7 + ' 分';
+      } else if (currentTab === 'week') {
+        document.getElementById('kpiLabel1').textContent = '近4週週均';
+        document.getElementById('kpiLabel2').textContent = '近4週累計';
+        document.getElementById('chartUnit').textContent = '單位：分鐘/週';
+        for (let w = 3; w >= 0; w--) {
+          let weekSum = 0;
+          for (let dOffset = 0; dOffset < 7; dOffset++) {
+            const d = new Date(today);
+            d.setDate(today.getDate() - (w * 7 + dOffset));
+            const k = formatDateKey(d);
+            weekSum += (map[k] && map[k].minutes) ? map[k].minutes : 0;
+          }
+          points.push({ label: w === 0 ? '本週' : '前' + w + '週', val: weekSum });
+        }
+        const sum4w = points.reduce((acc, p) => acc + p.val, 0);
+        document.getElementById('kpiVal1').textContent = Math.round(sum4w / 4) + ' 分/週';
+        document.getElementById('kpiVal2').textContent = sum4w + ' 分';
+      } else {
+        document.getElementById('kpiLabel1').textContent = '近6月月均';
+        document.getElementById('kpiLabel2').textContent = '近6月累計';
+        document.getElementById('chartUnit').textContent = '單位：分鐘/月';
+        for (let m = 5; m >= 0; m--) {
+          const targetDate = new Date(today.getFullYear(), today.getMonth() - m, 1);
+          const ymPrefix = targetDate.getFullYear() + '-' + String(targetDate.getMonth() + 1).padStart(2, '0');
+          let monthSum = 0;
+          Object.keys(map).forEach(k => {
+            if (k.startsWith(ymPrefix)) {
+              monthSum += (map[k].minutes || 0);
+            }
+          });
+          points.push({ label: (targetDate.getMonth() + 1) + '月', val: monthSum });
+        }
+        const sum6m = points.reduce((acc, p) => acc + p.val, 0);
+        document.getElementById('kpiVal1').textContent = Math.round(sum6m / 6) + ' 分/月';
+        document.getElementById('kpiVal2').textContent = sum6m + ' 分';
+      }
+
+      const nonZeroDays = points.filter(p => p.val > 0).length;
+      if (nonZeroDays < 2) {
+        document.getElementById('kpiVal3').innerHTML = '待累積<br>待累積';
+        document.getElementById('chartInsight').textContent =
+          '目前累積天數或區間尚少，完成更多伸展後即可看出明確成長曲線。';
+      } else {
+        const lastVal = points[points.length - 1].val;
+        const prevVal = points[points.length - 2].val;
+        if (lastVal >= prevVal) {
+          document.getElementById('kpiVal3').innerHTML = '📈 穩定上升<br>持續進步';
+          document.getElementById('chartInsight').textContent =
+            '最新區間表現優於前一區間（' + lastVal + ' 分 vs ' + prevVal + ' 分），保持這個好節奏！';
+        } else {
+          document.getElementById('kpiVal3').innerHTML = '🌿 持續累積<br>穩定維持';
+          document.getElementById('chartInsight').textContent =
+            '已累積 ' + nonZeroDays + ' 個有效紀錄區間，每天花幾分鐘伸展就能維持身體柔軟度。';
+        }
+      }
+
+      drawSvgLineChart(points);
+    }
+
+    function drawSvgLineChart(points) {
+      const svg = document.getElementById('growthSvg');
+      const W = 340, H = 155;
+      const padL = 32, padR = 22, padT = 22, padB = 26;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+
+      const maxRaw = Math.max(...points.map(p => p.val), 10);
+      const maxVal = Math.ceil(maxRaw / 2) * 2;
+      const midVal = Math.round(maxVal / 2);
+
+      const coords = points.map((p, i) => {
+        const x = padL + (points.length === 1 ? chartW / 2 : (i / (points.length - 1)) * chartW);
+        const y = padT + chartH - (p.val / maxVal) * chartH;
+        return { x, y, val: p.val, label: p.label };
+      });
+
+      const polyPoints = coords.map(c => c.x.toFixed(1) + ',' + c.y.toFixed(1)).join(' ');
+      const areaPoints =
+        coords[0].x.toFixed(1) + ',' + (padT + chartH) + ' ' +
+        polyPoints + ' ' +
+        coords[coords.length - 1].x.toFixed(1) + ',' + (padT + chartH);
+
+      let html = `
+        <defs>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0d9488" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#0d9488" stop-opacity="0.01"/>
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+        <line x1="${padL}" y1="${padT + chartH / 2}" x2="${W - padR}" y2="${padT + chartH / 2}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+        <line x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}" stroke="#cbd5e1"/>
+
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10" fill="#64748b">${maxVal}</text>
+        <text x="${padL - 6}" y="${padT + chartH / 2 + 4}" text-anchor="end" font-size="10" fill="#64748b">${midVal}</text>
+        <text x="${padL - 6}" y="${padT + chartH + 4}" text-anchor="end" font-size="10" fill="#64748b">0</text>
+
+        <polygon points="${areaPoints}" fill="url(#areaGrad)" />
+        <polyline fill="none" stroke="#0d9488" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}" />
+      `;
+
+      coords.forEach(c => {
+        html += `
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.8" fill="#0d9488" stroke="#ffffff" stroke-width="1.5" />
+          <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">${c.val}</text>
+          <text x="${c.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">${c.label}</text>
+        `;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function resetTodayOnly() {
+      if (!confirm('確定要將「今日累計」歸零嗎？（過去歷史紀錄會完整保留）')) return;
+      const map = getHistoryMap();
+      const todayKey = formatDateKey(new Date());
+      map[todayKey] = { minutes: 0, sessions: 0, lastAddMin: 0 };
+      saveHistoryMap(map);
+      addLog('🔄 已將今日累計歸零（歷史曲線已保留）');
+    }
+
+    async function exportHistoryCode() {
+      const code = JSON.stringify(getHistoryMap());
+      try {
+        await navigator.clipboard.writeText(code);
+        alert('✅ 已複製歷史紀錄備份代碼！您可以貼到 LINE 或備忘錄保存。');
+        addLog('📤 已複製歷史紀錄代碼至剪貼簿');
+      } catch (e) {
+        prompt('請全選複製以下歷史紀錄代碼：', code);
+      }
+    }
+
+    function importHistoryCode() {
+      const input = prompt('請貼上先前複製的歷史紀錄代碼（JSON 格式）：');
+      if (!input) return;
+      try {
+        const parsed = JSON.parse(input.trim());
+        if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('格式不符');
+        }
+        saveHistoryMap(parsed);
+        alert('✅ 歷史紀錄已成功還原！');
+        addLog('📥 已從代碼還原歷史紀錄與成長曲線');
+      } catch (e) {
+        alert('⚠️ 還原失敗：貼上的代碼格式不正確，請確認有完整複製。');
+      }
+    }
+
+    // ====== 4. 計時器核心控制 ======
+    let timerInterval = null;
+    let activeEndAtMs = 0;
+    let activeMinutes = 0;
+    let activeLabel = '';
+
+    function startCustomTimer() {
+      const input = document.getElementById('customMinutes');
+      const mins = parseInt(input.value, 10);
+      if (!mins || mins < 1 || mins > 180) {
+        alert('請輸入 1 到 180 之間的分鐘數');
+        return;
+      }
+      startTimer(mins, '自訂伸展 ' + mins + ' 分鐘');
+    }
+
+    function startTimer(minutes, label) {
+      unlockAudioEngine();
+      stopScreenFlash();
+
+      if (timerInterval) clearInterval(timerInterval);
+      if (keepAliveTimer) clearInterval(keepAliveTimer);
+
+      const now = Date.now();
+      activeMinutes = minutes;
+      activeLabel = label;
+      activeEndAtMs = now + minutes * 60000;
+
+      const endDate = new Date(activeEndAtMs);
+      const endTimeStr = String(endDate.getHours()).padStart(2, '0') + ':' +
+        String(endDate.getMinutes()).padStart(2, '0') + ':' +
+        String(endDate.getSeconds()).padStart(2, '0');
+
+      document.getElementById('timerStatus').textContent = '進行中：' + label;
+      document.getElementById('timerEndHint').textContent = '預計於 ' + endTimeStr + ' 響鈴並閃爍螢幕';
+      addLog('▶️ 開始「' + label + '」（' + minutes + ' 分鐘），預計 ' + endTimeStr + ' 結束');
+
+      scheduleNtfyPush(minutes, label);
+
+      keepAliveTimer = setInterval(() => {
+        if (activeEndAtMs > Date.now()) {
+          unlockAudioEngine();
+        }
+      }, 15000);
+
+      updateClockTick();
+      timerInterval = setInterval(updateClockTick, 250);
+    }
+
+    function updateClockTick() {
+      if (!activeEndAtMs) return;
+      const remainMs = activeEndAtMs - Date.now();
+      if (remainMs <= 0) {
+        finishTimer();
+        return;
+      }
+      const totalSec = Math.ceil(remainMs / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      document.getElementById('timerClock').textContent =
+        String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
+
+    function finishTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      if (keepAliveTimer) clearInterval(keepAliveTimer);
+      timerInterval = null;
+      keepAliveTimer = null;
+
+      const doneMins = activeMinutes;
+      const doneLabel = activeLabel;
+      activeEndAtMs = 0;
+
+      document.getElementById('timerClock').textContent = '00:00';
+      document.getElementById('timerStatus').textContent = '✅ 已完成：' + doneLabel;
+      document.getElementById('timerEndHint').textContent = '已播放提醒鈴聲並累計 +' + doneMins + ' 分鐘';
+
+      playCompletionChime();
+      triggerScreenFlash(
+        '✅ ' + doneLabel + ' 完成！',
+        '已為您累計 +' + doneMins + ' 分鐘伸展紀錄，起來喝口水吧！'
+      );
+
+      const map = getHistoryMap();
+      const todayKey = formatDateKey(new Date());
+      const cur = map[todayKey] || { minutes: 0, sessions: 0, lastAddMin: 0 };
+      cur.minutes = (cur.minutes || 0) + doneMins;
+      cur.sessions = (cur.sessions || 0) + 1;
+      cur.lastAddMin = doneMins;
+      map[todayKey] = cur;
+      saveHistoryMap(map);
+
+      addLog('✨ 計時完成！已累計 +' + doneMins + ' 分鐘（今日共 ' + cur.minutes + ' 分鐘）');
+    }
+
+    function cancelTimer() {
+      stopScreenFlash();
+      if (!activeEndAtMs) {
+        addLog('ℹ️ 目前沒有正在進行的計時');
+        return;
+      }
+      if (timerInterval) clearInterval(timerInterval);
+      if (keepAliveTimer) clearInterval(keepAliveTimer);
+      timerInterval = null;
+      keepAliveTimer = null;
+      activeEndAtMs = 0;
+
+      document.getElementById('timerClock').textContent = '00:00';
+      document.getElementById('timerStatus').textContent = '已取消計時';
+      document.getElementById('timerEndHint').textContent = '（注意：已預約的 ntfy 雲端延遲推播無法撤回）';
+      addLog('⏹️ 已手動取消本機倒數計時');
+    }
+
+    function addLog(msg) {
+      const box = document.getElementById('logBox');
+      const now = new Date();
+      const ts = String(now.getHours()).padStart(2, '0') + ':' +
+        String(now.getMinutes()).padStart(2, '0') + ':' +
+        String(now.getSeconds()).padStart(2, '0');
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      line.textContent = '[' + ts + '] ' + msg;
+      box.prepend(line);
+    }
+
+    (function init() {
+      const savedTopic = localStorage.getItem('stretch_ntfy_topic');
+      if (savedTopic) {
+        document.getElementById('ntfyTopic').value = savedTopic;
+      }
+      renderAllStatsAndCharts();
+      addLog('🚀 全新乾淨版伸展看板已就緒');
+    })();
+  </script>
+</body>
+</html>
