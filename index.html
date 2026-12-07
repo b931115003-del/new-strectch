@@ -42,7 +42,7 @@
       border: 1px solid var(--border);
     }
     .section-title {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
       margin: 0 0 12px;
       display: flex;
@@ -50,24 +50,38 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .badge {
-      font-size: 0.76rem;
+
+    /* 響鈴／圖書館靜音切換按鈕 */
+    .btn-sound-toggle {
+      font-size: 0.82rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+    }
+    .btn-sound-toggle.sound-on {
       background: #dcfce7;
       color: #166534;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 700;
+      border: 1px solid #86efac;
+    }
+    .btn-sound-toggle.sound-off {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1.5px solid #f59e0b;
     }
 
     /* 全螢幕閃爍視覺提醒遮罩 */
     @keyframes screenFlashPulse {
       0%, 100% {
-        background-color: rgba(16, 185, 129, 0.25);
-        box-shadow: inset 0 0 0 10px #10b981;
+        background-color: rgba(16, 185, 129, 0.28);
+        box-shadow: inset 0 0 0 12px #10b981;
       }
       50% {
-        background-color: rgba(245, 158, 11, 0.42);
-        box-shadow: inset 0 0 0 14px #f59e0b;
+        background-color: rgba(245, 158, 11, 0.48);
+        box-shadow: inset 0 0 0 16px #f59e0b;
       }
     }
     .flash-overlay {
@@ -79,7 +93,7 @@
       justify-content: center;
       padding: 20px;
       backdrop-filter: blur(3px);
-      animation: screenFlashPulse 0.75s infinite ease-in-out;
+      animation: screenFlashPulse 0.7s infinite ease-in-out;
     }
     .flash-overlay.active {
       display: flex;
@@ -122,33 +136,49 @@
       box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
     }
 
-    /* 計時器區塊 */
+    /* 計時器區塊與最後 5 秒放大動畫 */
+    @keyframes lastFivePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.14); }
+    }
     .timer-display {
       text-align: center;
-      padding: 14px 10px;
+      padding: 16px 10px;
       background: #f8fafc;
       border-radius: 16px;
       border: 1px dashed #cbd5e1;
       margin-bottom: 12px;
+      transition: all 0.2s ease;
+    }
+    .timer-display.urgent-box {
+      background: #fff7ed;
+      border: 2px solid #f97316;
     }
     .timer-status {
       font-size: 0.88rem;
       color: var(--muted);
       margin-bottom: 4px;
-      font-weight: 600;
+      font-weight: 700;
     }
     .timer-clock {
-      font-size: 3rem;
-      font-weight: 800;
+      font-size: 3.1rem;
+      font-weight: 900;
       font-variant-numeric: tabular-nums;
       letter-spacing: 2px;
       color: var(--primary);
       line-height: 1.1;
+      display: inline-block;
+      transition: font-size 0.2s ease, color 0.2s ease;
+    }
+    .timer-clock.last-five {
+      font-size: 4.8rem;
+      color: #ea580c;
+      animation: lastFivePulse 0.85s infinite ease-in-out;
     }
     .timer-end-hint {
       font-size: 0.82rem;
       color: #0f766e;
-      margin-top: 6px;
+      margin-top: 8px;
       min-height: 18px;
       font-weight: 600;
     }
@@ -202,11 +232,11 @@
       gap: 8px;
     }
     .btn-sound-test {
-      flex: 1.25;
+      flex: 1.3;
       background: #f1f5f9;
       color: #334155;
       padding: 10px 8px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       border: 1px solid #cbd5e1;
     }
     .btn-cancel {
@@ -214,7 +244,7 @@
       background: #fee2e2;
       color: #b91c1c;
       padding: 10px 8px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     /* 日/週/月 伸展紀錄與成長曲線 */
@@ -380,31 +410,24 @@
       font-weight: 700;
     }
 
-    /* ntfy 頻道卡片與紀錄框 */
-    .ntfy-input-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
+    /* 久坐定時提醒規則說明卡 */
+    .rule-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: #334155;
+      line-height: 1.6;
+      font-weight: 600;
     }
-    .ntfy-input-row input {
-      flex: 1;
-      padding: 10px 12px;
+    .status-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 12px;
       border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      font-size: 0.95rem;
-      font-family: monospace;
-    }
-    .btn-test-ntfy {
-      background: var(--accent);
-      color: #fff;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      white-space: nowrap;
-    }
-    .small-note {
-      font-size: 0.78rem;
-      color: var(--muted);
-      line-height: 1.45;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.84rem;
+      font-weight: 700;
     }
     .log-box {
       background: #0f172a;
@@ -413,7 +436,7 @@
       padding: 12px;
       font-size: 0.8rem;
       line-height: 1.5;
-      max-height: 140px;
+      max-height: 130px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -424,7 +447,7 @@
   <!-- 全螢幕閃爍視覺提醒遮罩 -->
   <div class="flash-overlay" id="flashOverlay" onclick="stopScreenFlash()">
     <div class="flash-modal" onclick="event.stopPropagation()">
-      <div class="flash-icon">⏰✨</div>
+      <div class="flash-icon">✨⏰✨</div>
       <div class="flash-title" id="flashTitle">伸展計時完成！</div>
       <div class="flash-desc" id="flashDesc">已完成伸展練習，起來喝口水活動一下吧！</div>
       <button class="btn-dismiss-flash" onclick="stopScreenFlash()">✅ 我知道了（停止閃爍）</button>
@@ -436,10 +459,12 @@
     <div class="card">
       <div class="section-title">
         <span>⏱️ 伸展計時器</span>
-        <span class="badge">鈴聲＋閃爍＋ntfy</span>
+        <button class="btn-sound-toggle sound-on" id="soundToggleBtn" onclick="toggleSoundMode()">
+          🔔 響鈴：開啟
+        </button>
       </div>
 
-      <div class="timer-display">
+      <div class="timer-display" id="timerDisplayBox">
         <div class="timer-status" id="timerStatus">待機中（點擊下方任一時間立即開始）</div>
         <div class="timer-clock" id="timerClock">00:00</div>
         <div class="timer-end-hint" id="timerEndHint"></div>
@@ -460,7 +485,7 @@
       </div>
 
       <div class="action-row">
-        <button class="btn-sound-test" onclick="manualTestBellAndFlash()">🔊✨ 測試鈴聲＋螢幕閃爍</button>
+        <button class="btn-sound-test" id="testAlertBtn" onclick="manualTestAlert()">✨ 測試提醒效果</button>
         <button class="btn-cancel" onclick="cancelTimer()">✖ 取消計時</button>
       </div>
     </div>
@@ -533,18 +558,17 @@
       </div>
     </div>
 
-    <!-- 4. iPhone 鎖屏推播頻道（ntfy） -->
+    <!-- 4. 智慧不打擾狀態卡 -->
     <div class="card">
       <div class="section-title">
-        <span>🔔 iPhone 鎖屏推播頻道（ntfy）</span>
+        <span>🛡️ 智慧防打擾與推播規則</span>
       </div>
-      <div class="ntfy-input-row">
-        <input type="text" id="ntfyTopic" value="home_sos_alert_9527" placeholder="輸入 ntfy 頻道名稱" />
-        <button class="btn-test-ntfy" onclick="sendTestNtfy()">發送測試推播</button>
-      </div>
-      <div class="small-note">
-        按下任何計時按鈕時，會直接向 ntfy 預約延遲推播；即使將手機鎖屏或滑掉畫面，時間一到仍會準時響鈴。
-      </div>
+      <ul class="rule-list">
+        <li>已停止「每次按計時就連發推播」的干擾機制，運動期間不再連環跳通知。</li>
+        <li>提醒時段設定為 <strong>07:00 ～ 21:00 每 30 分鐘</strong>檢查一次，且僅在<strong>該時段沒有運動紀錄</strong>時才補發第二次提醒。</li>
+        <li>圖書館或安靜場所可隨時點上方「<strong>🔔 響鈴：開啟／靜音</strong>」，靜音時依然有<strong>最後 5 秒秒數放大＋到點全螢幕閃爍</strong>。</li>
+      </ul>
+      <div class="status-pill" id="activityStatusPill">狀態檢查中...</div>
     </div>
 
     <!-- 5. 執行紀錄 -->
@@ -552,12 +576,43 @@
   </div>
 
   <script>
-    // ====== 1. iOS Safari 音訊解鎖、鈴聲與螢幕閃爍引擎 ======
+    // ====== 1. 響鈴總開關（圖書館靜音模式）與音訊／閃爍引擎 ======
+    let soundEnabled = true;
     let audioCtx = null;
     let keepAliveTimer = null;
     let flashAutoStopTimer = null;
 
+    function loadSoundPreference() {
+      const saved = localStorage.getItem('stretch_sound_enabled');
+      soundEnabled = saved === null ? true : saved === 'true';
+      updateSoundToggleUI();
+    }
+
+    function toggleSoundMode() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('stretch_sound_enabled', String(soundEnabled));
+      updateSoundToggleUI();
+      if (soundEnabled) {
+        unlockAudioEngine();
+        addLog('🔔 已開啟響鈴提醒（到點時會響鈴＋閃爍螢幕）');
+      } else {
+        addLog('🔇 已切換為圖書館靜音模式（無聲，僅最後5秒放大＋到點螢幕閃爍）');
+      }
+    }
+
+    function updateSoundToggleUI() {
+      const btn = document.getElementById('soundToggleBtn');
+      if (soundEnabled) {
+        btn.className = 'btn-sound-toggle sound-on';
+        btn.textContent = '🔔 響鈴：開啟';
+      } else {
+        btn.className = 'btn-sound-toggle sound-off';
+        btn.textContent = '🔇 靜音（僅閃爍）';
+      }
+    }
+
     function unlockAudioEngine() {
+      if (!soundEnabled) return;
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return;
@@ -580,6 +635,7 @@
     }
 
     function playCompletionChime() {
+      if (!soundEnabled) return; // 圖書館靜音模式下完全不出聲
       try {
         unlockAudioEngine();
         if (!audioCtx) return;
@@ -611,7 +667,8 @@
       document.getElementById('flashDesc').textContent = descText || '已完成伸展練習，起來喝口水活動一下吧！';
       overlay.classList.add('active');
 
-      if (navigator.vibrate) {
+      // 僅在非靜音模式才震動，靜音模式連震動都保持完全安靜
+      if (soundEnabled && navigator.vibrate) {
         try { navigator.vibrate([250, 120, 250, 120, 400]); } catch (e) {}
       }
 
@@ -630,76 +687,21 @@
       }
     }
 
-    function manualTestBellAndFlash() {
-      unlockAudioEngine();
-      playCompletionChime();
-      triggerScreenFlash('🔊 鈴聲與螢幕閃爍測試', '到點時會像這樣同步響鈴並閃爍螢幕（15 秒後或點擊按鈕停止）。');
-      addLog('🔊✨ 已觸發本機鈴聲與螢幕閃爍測試');
-    }
-
-    // ====== 2. ntfy 原生 Delay 延遲推播 ======
-    function getNtfyTopic() {
-      const input = document.getElementById('ntfyTopic');
-      const val = (input.value || 'home_sos_alert_9527').trim();
-      localStorage.setItem('stretch_ntfy_topic', val);
-      return val;
-    }
-
-    async function scheduleNtfyPush(minutes, label) {
-      const topic = getNtfyTopic();
-      if (!topic) return;
-      const url = 'https://ntfy.sh/' + encodeURIComponent(topic);
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Title': 'Stretch Timer Done (' + minutes + 'm)',
-            'Priority': 'high',
-            'Tags': 'alarm_clock,runner',
-            'Delay': minutes + 'm'
-          },
-          body: '⏰ 您的「' + label + '」（' + minutes + ' 分鐘）計時已結束，起來喝口水吧！'
-        });
-        if (res.ok) {
-          addLog('☁️ 已向 ntfy 預約 ' + minutes + ' 分鐘後推播（鎖屏亦會響鈴）');
-        } else {
-          addLog('⚠️ ntfy 預約回應異常（HTTP ' + res.status + '）');
-        }
-      } catch (err) {
-        addLog('⚠️ ntfy 連線失敗：' + err.message);
+    function manualTestAlert() {
+      if (soundEnabled) {
+        unlockAudioEngine();
+        playCompletionChime();
+        triggerScreenFlash('🔊 響鈴＋螢幕閃爍測試', '目前為響鈴開啟模式：到點會同步響鈴與螢幕閃爍。');
+        addLog('🔊✨ 已測試「響鈴＋螢幕閃爍」效果');
+      } else {
+        triggerScreenFlash('🔇 靜音純閃爍測試', '目前為圖書館靜音模式：全程無聲，僅以全螢幕閃爍提醒。');
+        addLog('🔇✨ 已測試「靜音純螢幕閃爍」效果');
       }
     }
 
-    async function sendTestNtfy() {
-      unlockAudioEngine();
-      const topic = getNtfyTopic();
-      if (!topic) {
-        alert('請先輸入 ntfy 頻道名稱');
-        return;
-      }
-      addLog('📡 正在發送即時測試推播至 ' + topic + '...');
-      try {
-        const res = await fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
-          method: 'POST',
-          headers: {
-            'Title': 'Stretch Tracker Test OK',
-            'Priority': 'high',
-            'Tags': 'white_check_mark'
-          },
-          body: '✅ 伸展計時器連線測試成功！鎖屏時也會準時收到這個聲音通知。'
-        });
-        if (res.ok) {
-          addLog('✅ ntfy 測試推播已送出，請確認 iPhone 通知與響音');
-        } else {
-          addLog('⚠️ ntfy 測試失敗（HTTP ' + res.status + '）');
-        }
-      } catch (err) {
-        addLog('⚠️ ntfy 測試連線錯誤：' + err.message);
-      }
-    }
-
-    // ====== 3. 歷史紀錄與日/週/月成長曲線引擎 ======
-    const HISTORY_KEY = 'stretch_history_map_clean_v1';
+    // ====== 2. 歷史紀錄與日/週/月成長曲線引擎 ======
+    const HISTORY_KEY = 'stretch_history_map_clean_v2';
+    const LAST_EXERCISE_AT_KEY = 'stretch_last_exercise_ts';
     let currentTab = 'day';
 
     function formatDateKey(dateObj) {
@@ -731,6 +733,23 @@
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
       });
       renderAllStatsAndCharts();
+    }
+
+    function updateActivityStatusPill() {
+      const pill = document.getElementById('activityStatusPill');
+      const lastTs = parseInt(localStorage.getItem(LAST_EXERCISE_AT_KEY) || '0', 10);
+      if (activeEndAtMs > Date.now()) {
+        pill.textContent = '🏃 目前正在運動計時中（免打擾狀態）';
+        return;
+      }
+      if (lastTs > 0) {
+        const diffMin = Math.floor((Date.now() - lastTs) / 60000);
+        if (diffMin < 30) {
+          pill.textContent = '✅ ' + diffMin + ' 分鐘前剛運動過（30 分鐘內無需重複提醒）';
+          return;
+        }
+      }
+      pill.textContent = '⏰ 目前超過 30 分鐘未記錄運動（07:00～21:00 提醒區間）';
     }
 
     function renderAllStatsAndCharts() {
@@ -841,6 +860,7 @@
       }
 
       drawSvgLineChart(points);
+      updateActivityStatusPill();
     }
 
     function drawSvgLineChart(points) {
@@ -932,7 +952,7 @@
       }
     }
 
-    // ====== 4. 計時器核心控制 ======
+    // ====== 3. 計時器核心（含最後 5 秒秒數放大與靜音閃爍） ======
     let timerInterval = null;
     let activeEndAtMs = 0;
     let activeMinutes = 0;
@@ -948,9 +968,17 @@
       startTimer(mins, '自訂伸展 ' + mins + ' 分鐘');
     }
 
+    function resetClockVisualStyle() {
+      const clockEl = document.getElementById('timerClock');
+      const boxEl = document.getElementById('timerDisplayBox');
+      clockEl.classList.remove('last-five');
+      boxEl.classList.remove('urgent-box');
+    }
+
     function startTimer(minutes, label) {
-      unlockAudioEngine();
+      if (soundEnabled) unlockAudioEngine();
       stopScreenFlash();
+      resetClockVisualStyle();
 
       if (timerInterval) clearInterval(timerInterval);
       if (keepAliveTimer) clearInterval(keepAliveTimer);
@@ -960,25 +988,28 @@
       activeLabel = label;
       activeEndAtMs = now + minutes * 60000;
 
+      // 標記現在已開始運動，避免推播打擾
+      localStorage.setItem(LAST_EXERCISE_AT_KEY, String(now));
+      updateActivityStatusPill();
+
       const endDate = new Date(activeEndAtMs);
       const endTimeStr = String(endDate.getHours()).padStart(2, '0') + ':' +
         String(endDate.getMinutes()).padStart(2, '0') + ':' +
         String(endDate.getSeconds()).padStart(2, '0');
 
+      const modeHint = soundEnabled ? '響鈴＋閃爍螢幕' : '靜音模式（僅最後5秒放大＋螢幕閃爍）';
       document.getElementById('timerStatus').textContent = '進行中：' + label;
-      document.getElementById('timerEndHint').textContent = '預計於 ' + endTimeStr + ' 響鈴並閃爍螢幕';
-      addLog('▶️ 開始「' + label + '」（' + minutes + ' 分鐘），預計 ' + endTimeStr + ' 結束');
-
-      scheduleNtfyPush(minutes, label);
+      document.getElementById('timerEndHint').textContent = '預計 ' + endTimeStr + ' 結束（' + modeHint + '）';
+      addLog('▶️ 開始「' + label + '」（' + minutes + ' 分鐘），' + modeHint);
 
       keepAliveTimer = setInterval(() => {
-        if (activeEndAtMs > Date.now()) {
+        if (activeEndAtMs > Date.now() && soundEnabled) {
           unlockAudioEngine();
         }
       }, 15000);
 
       updateClockTick();
-      timerInterval = setInterval(updateClockTick, 250);
+      timerInterval = setInterval(updateClockTick, 200);
     }
 
     function updateClockTick() {
@@ -989,10 +1020,23 @@
         return;
       }
       const totalSec = Math.ceil(remainMs / 1000);
-      const mins = Math.floor(totalSec / 60);
-      const secs = totalSec % 60;
-      document.getElementById('timerClock').textContent =
-        String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      const clockEl = document.getElementById('timerClock');
+      const boxEl = document.getElementById('timerDisplayBox');
+
+      // 最後 5 秒：自動放大秒數並切換醒目跳動樣式
+      if (totalSec <= 5) {
+        clockEl.classList.add('last-five');
+        boxEl.classList.add('urgent-box');
+        clockEl.textContent = String(totalSec);
+        document.getElementById('timerStatus').textContent = '🔥 最後 ' + totalSec + ' 秒！準備收操';
+      } else {
+        clockEl.classList.remove('last-five');
+        boxEl.classList.remove('urgent-box');
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        clockEl.textContent =
+          String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      }
     }
 
     function finishTimer() {
@@ -1005,15 +1049,21 @@
       const doneLabel = activeLabel;
       activeEndAtMs = 0;
 
+      resetClockVisualStyle();
       document.getElementById('timerClock').textContent = '00:00';
       document.getElementById('timerStatus').textContent = '✅ 已完成：' + doneLabel;
-      document.getElementById('timerEndHint').textContent = '已播放提醒鈴聲並累計 +' + doneMins + ' 分鐘';
+      document.getElementById('timerEndHint').textContent =
+        (soundEnabled ? '已響鈴＋閃爍螢幕' : '已靜音閃爍螢幕') + '並累計 +' + doneMins + ' 分鐘';
 
+      // 依響鈴開關決定是否出聲，但螢幕閃爍一定觸發
       playCompletionChime();
       triggerScreenFlash(
         '✅ ' + doneLabel + ' 完成！',
-        '已為您累計 +' + doneMins + ' 分鐘伸展紀錄，起來喝口水吧！'
+        '已為您累計 +' + doneMins + ' 分鐘伸展紀錄（目前為' + (soundEnabled ? '響鈴' : '圖書館靜音') + '模式）。'
       );
+
+      // 更新最後運動時間戳，確保 30 分鐘內不會有久坐推播干擾
+      localStorage.setItem(LAST_EXERCISE_AT_KEY, String(Date.now()));
 
       const map = getHistoryMap();
       const todayKey = formatDateKey(new Date());
@@ -1029,6 +1079,7 @@
 
     function cancelTimer() {
       stopScreenFlash();
+      resetClockVisualStyle();
       if (!activeEndAtMs) {
         addLog('ℹ️ 目前沒有正在進行的計時');
         return;
@@ -1041,7 +1092,8 @@
 
       document.getElementById('timerClock').textContent = '00:00';
       document.getElementById('timerStatus').textContent = '已取消計時';
-      document.getElementById('timerEndHint').textContent = '（注意：已預約的 ntfy 雲端延遲推播無法撤回）';
+      document.getElementById('timerEndHint').textContent = '';
+      updateActivityStatusPill();
       addLog('⏹️ 已手動取消本機倒數計時');
     }
 
@@ -1058,12 +1110,10 @@
     }
 
     (function init() {
-      const savedTopic = localStorage.getItem('stretch_ntfy_topic');
-      if (savedTopic) {
-        document.getElementById('ntfyTopic').value = savedTopic;
-      }
+      loadSoundPreference();
       renderAllStatsAndCharts();
-      addLog('🚀 全新乾淨版伸展看板已就緒');
+      setInterval(updateActivityStatusPill, 30000);
+      addLog('🚀 全新乾淨版伸展看板已就緒（支援圖書館靜音＋最後5秒放大＋閃爍螢幕）');
     })();
   </script>
 </body>
